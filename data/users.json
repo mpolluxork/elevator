@@ -1,0 +1,27 @@
+{
+  "Usuario Test": {
+    "current_floor": 0,
+    "permissions": "all",
+    "last_seen": "2026-01-08T00:36:59.077352"
+  },
+  "Manuel": {
+    "current_floor": 1,
+    "permissions": "all",
+    "last_seen": "2026-01-08T21:03:25.227193"
+  },
+  "Xxx": {
+    "current_floor": 0,
+    "permissions": "all",
+    "last_seen": "2026-01-08T19:36:04.525043"
+  },
+  "Ele": {
+    "current_floor": 2,
+    "permissions": "all",
+    "last_seen": "2026-01-08T20:12:25.052077"
+  },
+  "Anto": {
+    "current_floor": 0,
+    "permissions": "all",
+    "last_seen": "2026-01-08T20:12:31.383933"
+  }
+}

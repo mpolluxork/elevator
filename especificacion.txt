@@ -1,0 +1,517 @@
+# **ESPECIFICACIÓN FUNCIONAL: SISTEMA DE ELEVADORES DISTRIBUIDO**
+
+## **1. VISIÓN GENERAL DEL PROYECTO**
+
+Sistema de simulación de elevadores inteligentes donde múltiples dispositivos físicos representan pisos de un edificio, y los teléfonos móviles actúan como usuarios que solicitan elevadores mediante credenciales virtuales.
+
+---
+
+## **2. ARQUITECTURA DE DISPOSITIVOS**
+
+### **2.1 Servidor Central**
+- **Dispositivo**: Linux Mint (computadora más potente)
+- **Función**: 
+  - Servidor web Flask + SocketIO
+  - Gestiona toda la lógica del sistema
+  - Controla 3 elevadores virtuales (A, B, C)
+  - Asigna pisos a las computadoras que se conectan
+  - Mantiene estado de todos los usuarios (teléfonos)
+  - Genera códigos QR para conexión
+
+### **2.2 Clientes Piso (Computadoras)**
+- **Dispositivos**: Windows, Mac, ChromeOS, y opcionalmente el mismo Linux Mint
+- **Cantidad**: Dinámica - tantos pisos como computadoras se conecten
+  - 4 computadoras = 4 pisos (0-3)
+  - 10 computadoras = 10 pisos (0-9)
+  - Sin límite predefinido
+- **Asignación**: Automática y secuencial
+  - Primera computadora que se conecta → Piso 0 (Lobby)
+  - Segunda computadora → Piso 1
+  - Tercera computadora → Piso 2
+  - Y así sucesivamente...
+- **Función**:
+  - Al escanear QR #1, se conectan al servidor
+  - El servidor les asigna número de piso automáticamente
+  - Muestran visualización de los 3 elevadores (A, B, C)
+  - Cada piso muestra: puertas que se abren/cierran, indicador de piso actual de cada elevador, dirección (subiendo/bajando/detenido)
+  - **REGLA CRÍTICA**: Las puertas solo se abren visualmente cuando el elevador está físicamente en ESE piso
+
+### **2.3 Clientes Usuario (Teléfonos)**
+- **Dispositivos**: Cualquier smartphone con navegador
+- **Función**:
+  - Al escanear QR #2, entran como usuarios
+  - Todos empiezan en Piso 0 (Lobby)
+  - Pueden solicitar elevador a pisos permitidos
+  - El sistema guarda su estado (piso actual) persistentemente
+  - Si se desconectan y reconectan, recuperan su posición guardada
+  - Cada usuario tiene permisos de acceso a ciertos pisos
+
+---
+
+## **3. FLUJO DE CONEXIÓN Y REGISTRO**
+
+### **3.1 Inicio del Sistema**
+1. Se ejecuta el servidor en Linux Mint
+2. El servidor muestra en consola:
+   - IP y puerto del servidor
+   - DOS códigos QR diferentes:
+     - **QR #1**: URL base para computadoras (pisos)
+     - **QR #2**: URL `/telefono` para usuarios
+3. Servidor inicia proceso en segundo plano para mover elevadores
+
+### **3.2 Conexión de Computadoras (Pisos)**
+1. Usuario escanea QR #1 en cualquier computadora
+2. La página pregunta: "Nombre de esta computadora" (opcional: puede auto-detectar hostname)
+3. Al conectarse, se registra como piso
+4. Servidor responde con su número de piso asignado
+5. La pantalla muestra:
+   - "PISO X" en grande
+   - Los 3 elevadores con sus estados
+   - Nombre de la computadora en esquina
+
+### **3.3 Conexión de Usuarios (Teléfonos)**
+1. Usuario escanea QR #2 en su teléfono
+2. La app pide nombre de usuario
+3. Al conectarse, se registra como usuario
+4. **Verificación de reconexión**: 
+   - Si ese nombre ya existía antes, recupera su piso actual guardado
+   - Si es nuevo, empieza en Piso 0
+5. Servidor responde con:
+   - Confirmación de registro
+   - Piso actual
+   - Lista de pisos a los que tiene permiso de acceso (filtrados por pisos existentes)
+
+### **3.4 Gestión Dinámica de Pisos**
+
+#### **3.4.1 Conexión de Nuevos Pisos**
+- Cuando se conecta una nueva computadora:
+  1. Se le asigna el siguiente número de piso disponible (secuencial)
+  2. Se actualiza el total de pisos en el sistema
+  3. Se notifica a todos los clientes (pisos y teléfonos) el nuevo estado
+  4. Los teléfonos actualizan automáticamente sus opciones disponibles con el nuevo piso (si tienen permiso)
+
+#### **3.4.2 Desconexión de Pisos**
+- Cuando una computadora se desconecta:
+  1. Su piso queda marcado como "fuera de servicio"
+  2. Los elevadores NO pueden ir a ese piso
+  3. Usuarios en ese piso quedan temporalmente "atrapados" hasta que:
+     - La computadora se reconecte, O
+     - Soliciten ir a otro piso existente
+  4. Otros usuarios no pueden solicitar elevador hacia ese piso
+
+#### **3.4.3 Reconexión de Pisos**
+- Si una computadora se reconecta con el mismo nombre:
+  1. Recupera su número de piso anterior
+  2. Se marca como "en servicio" nuevamente
+  3. Los elevadores pueden visitarlo de nuevo
+  
+- Si una computadora se desconecta permanentemente:
+  1. Su número de piso queda reservado
+  2. Opcionalmente, después de cierto tiempo, puede liberarse para reasignación
+
+#### **3.4.4 Información en Tiempo Real**
+- Cada teléfono debe poder ver:
+  - Cuántos pisos tiene actualmente el edificio
+  - Cuáles están "en servicio" vs "fuera de servicio"
+  - Ejemplo de notificación: "Edificio de 7 pisos (Piso 3 fuera de servicio)"
+
+---
+
+## **4. LÓGICA DE ELEVADORES**
+
+### **4.1 Estado de Cada Elevador**
+Cada elevador (A, B, C) mantiene:
+- Piso actual (número, dinámico según pisos conectados)
+- Dirección de movimiento: 'subiendo' | 'bajando' | 'detenido'
+- Cola de destinos pendientes
+- Estado de puertas: abiertas/cerradas
+- Lista de pasajeros dentro
+
+### **4.2 Movimiento de Elevadores**
+Los elevadores se mueven automáticamente en segundo plano:
+
+- **Frecuencia de actualización**: Cada 2 segundos (configurable)
+- **Por cada elevador**:
+  1. Si tiene destinos en cola:
+     - Si está abajo del destino → sube 1 piso
+     - Si está arriba del destino → baja 1 piso
+     - Si llegó al destino:
+       - Se detiene
+       - Abre puertas
+       - Elimina ese destino de la cola
+       - Espera 3 segundos (configurable)
+       - Cierra puertas
+       - Actualiza el piso actual de los usuarios que llegaron a su destino
+  2. Si no tiene destinos → permanece detenido
+- **Notificación**: Después de cada movimiento, todos los clientes reciben actualización del estado
+
+### **4.3 Asignación de Elevador**
+Cuando un usuario solicita elevador:
+1. **Entrada**: Piso donde está el usuario (piso de origen)
+2. **Proceso**: El sistema selecciona el elevador más cercano al piso de origen
+3. **Salida**: Se le informa al usuario qué elevador (A, B o C) fue asignado
+
+### **4.4 Gestión de Destinos**
+1. Usuario en piso X solicita ir a piso Y
+2. Sistema asigna elevador E (el más cercano a X)
+3. El sistema agrega piso X a la cola de destinos de E (si no está ya)
+4. Elevador E viaja hacia piso X
+5. Cuando elevador E llega a X:
+   - Abre puertas
+   - Agrega piso Y a la cola de destinos (destino final del pasajero)
+   - Usuario "sube" al elevador (conceptualmente)
+6. Elevador E viaja a piso Y
+7. Al llegar a Y:
+   - Abre puertas
+   - Actualiza el piso actual del usuario a Y
+   - Usuario "baja" del elevador
+
+**Nota**: Este flujo simula que el usuario debe esperar a que el elevador llegue a su piso actual antes de que el elevador "sepa" a dónde llevarlo, como en la vida real.
+
+---
+
+## **5. VISUALIZACIÓN EN PANTALLAS DE PISO**
+
+### **5.1 Elementos Visuales**
+Cada pantalla de piso muestra:
+
+1. **Encabezado**:
+   - Título del edificio
+   - Número del piso actual en grande
+   - Nombre de la computadora (esquina superior derecha)
+
+2. **Por cada elevador (A, B, C)**:
+   - Letra identificadora (A, B o C)
+   - Representación visual de puertas (abiertas/cerradas)
+   - Indicador numérico del piso donde está actualmente ese elevador
+   - Flecha indicando dirección de movimiento
+   - Texto descriptivo del piso actual del elevador
+
+### **5.2 Estados Visuales de las Puertas**
+- **Cerradas**: Dos paneles verticales unidos (color gris metálico)
+- **Abiertas**: Paneles separados mostrando el interior
+- **Transición**: Animación suave de aproximadamente 1 segundo
+
+### **5.3 Estados del Indicador de Piso**
+- **Inactivo**: Círculo gris con número del piso actual del elevador
+- **Activo** (cuando el elevador está EN ESTE PISO):
+  - Círculo verde brillante
+  - Efecto visual pulsante
+  - Resplandor/glow
+
+### **5.4 Indicador de Dirección**
+- ⬆️ Cuando está subiendo
+- ⬇️ Cuando está bajando
+- ⏸ Cuando está detenido
+
+### **5.5 Efectos de Sonido**
+- Reproducir sonido "DING" cuando un elevador abre sus puertas en este piso
+
+---
+
+## **6. INTERFAZ DE USUARIO (TELÉFONO)**
+
+### **6.1 Pantalla de Bienvenida/Registro**
+Al entrar por primera vez:
+- Campo de texto para ingresar nombre de usuario
+- Botón "REGISTRARSE" o "ENTRAR"
+
+### **6.2 Pantalla Principal**
+Elementos que siempre se muestran:
+- Nombre del usuario
+- Indicador del piso actual donde se encuentra
+- Selector de piso de origen (donde está actualmente)
+- Selector de piso de destino (a dónde quiere ir)
+  - **Solo muestra pisos permitidos para este usuario Y que actualmente existen**
+- Botón principal "SOLICITAR ELEVADOR"
+- Lista de pisos permitidos (opcional, para referencia del usuario)
+- Indicador de cuántos pisos tiene el edificio actualmente
+
+### **6.3 Retroalimentación al Solicitar Elevador**
+Después de presionar "SOLICITAR ELEVADOR":
+- Mostrar qué elevador fue asignado (A, B o C)
+- Mostrar piso actual de ese elevador
+- Mostrar dirección del elevador (subiendo/bajando)
+- Estimación de tiempo aproximado de llegada (opcional)
+
+### **6.4 Notificación de Llegada**
+Cuando el elevador llega al piso de origen del usuario:
+- Mensaje claro: "¡Elevador [X] ha llegado!"
+- Indicación: "Puertas abiertas - Puedes subir"
+
+Cuando el elevador llega al piso de destino:
+- Actualizar automáticamente "Estás en: Piso X"
+- Mensaje de confirmación: "Has llegado a tu destino"
+
+### **6.5 Manejo de Errores**
+Mensajes apropiados cuando:
+- Intenta solicitar piso sin permiso: "No tienes acceso a ese piso"
+- Intenta solicitar piso que no existe: "Ese piso no existe en el edificio"
+- El piso está fuera de servicio: "Ese piso está temporalmente fuera de servicio"
+
+---
+
+## **7. SISTEMA DE PERMISOS**
+
+### **7.1 Definición de Permisos**
+- Los permisos definen a qué pisos puede acceder cada usuario
+- Cada usuario tiene una lista de pisos permitidos
+- **Comportamiento dinámico**:
+  - Los permisos se validan contra los pisos que actualmente existen en el sistema
+  - Si un usuario tiene permiso al "Piso 5" pero solo hay 4 pisos conectados (0-3), ese piso no aparecerá como disponible
+  - Cuando se conecte una quinta computadora (Piso 4), automáticamente se habilitará si el usuario tiene permiso para pisos superiores
+  
+- **Tipos de permisos**:
+  - **Lista específica**: Usuario puede acceder solo a ciertos pisos numerados
+  - **Acceso total**: Usuario especial que puede acceder a TODOS los pisos sin importar cuántos sean
+  - **Sin acceso**: Usuario bloqueado que no puede usar elevadores
+  
+- **Regla importante**: Siempre se debe incluir acceso al Piso 0 (Lobby) para que los usuarios puedan salir del edificio
+
+### **7.2 Implementación de Restricciones**
+1. Al registrarse, el usuario recibe su lista de pisos permitidos
+2. **Filtrado dinámico**: El sistema cruza los permisos del usuario con los pisos que actualmente existen
+   - Ejemplo: Usuario tiene permiso a pisos 0, 2, 5 y 8, pero solo hay 6 pisos (0-5)
+   - Se le muestran solamente: 0, 2 y 5
+3. El selector de "Ir a piso" solo muestra pisos que cumplan AMBAS condiciones:
+   - El usuario tiene permiso
+   - El piso existe y está en servicio
+4. Si intenta solicitar un piso no permitido o inexistente:
+   - El servidor rechaza la solicitud
+   - Se envía mensaje de error apropiado al usuario
+
+### **7.3 Simulación de Credencial (Concepto)**
+Emulación del sistema de credenciales del mundo real:
+- Al presionar botón en lobby → el sistema automáticamente sabe a qué piso puede ir el usuario
+- Si está en un piso equivocado → al solicitar elevador, solo ve los pisos a los que tiene acceso
+- Identificación basada en el nombre de usuario único
+
+---
+
+## **8. PERSISTENCIA DE ESTADO**
+
+### **8.1 Estado del Usuario**
+**Problema**: Si un usuario cierra el navegador/app, perdería su posición en el edificio
+
+**Solución**: 
+1. El servidor mantiene un registro de usuarios con su información
+2. Al desconectar, el sistema guarda:
+   - Piso actual donde se encuentra
+   - Momento de última conexión
+3. Al reconectar con el mismo nombre de usuario:
+   - Restaura su piso actual
+   - El usuario continúa desde donde estaba
+
+### **8.2 Estado de Elevadores**
+- Los elevadores NO reinician su estado cuando el servidor se reinicia
+- Opcionalmente, guardar el estado del sistema periódicamente
+- Al iniciar el servidor, cargar el estado previo si existe
+
+### **8.3 Reconexión de Pisos (Computadoras)**
+**Problema**: Si una computadora se desconecta, su piso queda sin representación visual
+
+**Solución**:
+1. El servidor mantiene registro de qué número de piso tenía cada computadora
+2. Al desconectar, guarda el número de piso que tenía
+3. Al reconectar con el mismo nombre de computadora:
+   - Se le reasigna el mismo número de piso
+   - Se marca como "en servicio" nuevamente
+4. Si se conecta una computadora nueva (nombre diferente):
+   - Se le asigna el primer número de piso disponible
+
+---
+
+## **9. COMUNICACIÓN EN TIEMPO REAL**
+
+### **9.1 Eventos enviados por Clientes**
+
+**Desde Computadoras (Pisos):**
+- Solicitud de registro como piso con nombre identificador
+
+**Desde Teléfonos (Usuarios):**
+- Solicitud de registro como usuario con nombre
+- Solicitud de elevador indicando piso de origen y destino
+
+### **9.2 Eventos enviados por Servidor**
+
+**Hacia Computadoras específicas:**
+- Confirmación de asignación de número de piso
+
+**Hacia Teléfonos específicos:**
+- Confirmación de registro exitoso con datos del usuario
+- Confirmación de elevador asignado
+- Mensajes de error cuando aplique
+
+**Hacia TODOS los clientes (broadcast):**
+- Actualización completa del estado del sistema
+- Información de todos los pisos conectados
+- Estado actual de todos los elevadores
+- Estado de todos los usuarios
+
+### **9.3 Frecuencia de Actualizaciones**
+- Actualización automática del estado se envía:
+  - Cada 2 segundos (después de procesar movimiento de elevadores)
+  - Inmediatamente al ocurrir cambios importantes (nueva solicitud, llegada a destino, etc.)
+
+---
+
+## **10. EFECTOS VISUALES Y SONOROS**
+
+### **10.1 Animaciones**
+1. **Apertura de puertas**: Transición suave de aproximadamente 1 segundo
+2. **Indicador activo**: Efecto pulsante continuo
+3. **Asignación de elevador**: Efecto de deslizamiento al mostrar notificación
+4. **Cambio de piso**: Transición suave entre números
+
+### **10.2 Sonidos**
+- **DING**: Reproducir al llegar un elevador a un piso
+- Opcionalmente, sonido al solicitar elevador exitosamente
+
+### **10.3 Colores y Temas**
+- **Elevador disponible/inactivo**: Tonos grises
+- **Elevador en mi piso**: Verde brillante
+- **Elevador en movimiento**: Opcional, tonos amarillos
+- **Fondo general**: Gradiente en tonos morados/azules
+
+---
+
+## **11. CASOS DE USO PRINCIPALES**
+
+### **11.1 Caso: Usuario solicita elevador desde lobby**
+1. Usuario "Juan" en Piso 0 abre la aplicación en su teléfono
+2. Selecciona "Ir a Piso 2"
+3. Presiona "SOLICITAR ELEVADOR"
+4. Sistema asigna Elevador B (el más cercano)
+5. Juan ve notificación: "Elevador B asignado"
+6. En la pantalla del Piso 0 (computadora Windows): El Elevador B empieza a moverse hacia ese piso
+7. Cuando Elevador B llega a Piso 0:
+   - Las puertas se abren en la pantalla de la computadora Windows
+   - Suena el DING
+   - El indicador se ilumina en verde
+8. Después de 3 segundos, las puertas se cierran
+9. Elevador B sube hacia Piso 2
+10. En la pantalla del Piso 2 (computadora Mint): Las puertas del Elevador B se abren
+11. La aplicación de Juan se actualiza: "Has llegado a Piso 2"
+12. Juan ahora está en Piso 2 según el sistema
+
+### **11.2 Caso: Usuario se baja en piso equivocado**
+1. Usuario "María" solicita ir al Piso 3
+2. Por error, se baja del elevador en Piso 1
+3. Abre su aplicación, ve "Estás en: Piso 1"
+4. Puede solicitar nuevamente elevador desde Piso 1 hacia Piso 3
+
+### **11.3 Caso: Usuario se desconecta y reconecta**
+1. "Pedro" está en Piso 2
+2. Cierra el navegador de su teléfono (desconexión)
+3. El servidor guarda su estado: Pedro está en Piso 2
+4. Pedro vuelve a escanear el código QR
+5. Ingresa su nombre "Pedro"
+6. El sistema lo reconoce y restaura: "Estás en: Piso 2"
+
+### **11.4 Caso: Múltiples usuarios solicitan simultáneamente**
+1. Juan en Piso 0 solicita ir a Piso 3
+2. María en Piso 1 solicita ir a Piso 2
+3. El sistema procesa ambas solicitudes:
+   - Asigna Elevador A a Juan (está más cerca de Piso 0)
+   - Asigna Elevador B a María (está más cerca de Piso 1)
+4. Ambos elevadores se mueven de forma independiente
+5. Cada uno completa su trayecto sin interferir con el otro
+
+### **11.5 Caso: Se conecta un nuevo piso durante operación**
+1. El sistema tiene 4 pisos (0-3) funcionando
+2. Usuario "Ana" tiene permisos para pisos: 0, 2, 4, 5
+3. Ana ve en su aplicación: "Pisos disponibles: 0, 2"
+4. Se conecta una quinta computadora → se asigna automáticamente como Piso 4
+5. El servidor notifica a todos los clientes del cambio
+6. La aplicación de Ana se actualiza automáticamente: "Pisos disponibles: 0, 2, 4"
+7. Ana ahora puede solicitar elevador al Piso 4
+
+### **11.6 Caso: Un piso se desconecta**
+1. Usuario "Luis" está en Piso 3
+2. La computadora del Piso 3 se apaga o pierde conexión
+3. El Piso 3 queda marcado como "fuera de servicio"
+4. Luis puede solicitar elevador hacia cualquier otro piso permitido y disponible
+5. Cuando el elevador llegue, Luis podrá moverse a otro piso
+6. Mientras tanto, ningún otro usuario puede solicitar ir al Piso 3
+7. Si la computadora del Piso 3 se reconecta, vuelve a estar disponible
+
+---
+
+## **12. ESTRUCTURA DEL PROYECTO**
+
+### **12.1 Componentes Principales**
+- Servidor central (aplicación principal)
+- Plantilla HTML para visualización de pisos
+- Plantilla HTML para aplicación de teléfono
+- Archivos de estilos visuales
+- Archivos de sonido
+- Lógica de comunicación en tiempo real
+
+### **12.2 Organización de Archivos**
+El proyecto debe organizarse de manera que:
+- Los archivos del servidor estén claramente separados
+- Las plantillas HTML estén en su ubicación apropiada
+- Los recursos estáticos (estilos, sonidos) estén organizados
+- Exista documentación de instalación y uso
+
+---
+
+## **13. CONFIGURACIÓN**
+
+### **13.1 Parámetros del Sistema**
+El sistema debe permitir configurar:
+- Número de elevadores en operación (por defecto 3)
+- Velocidad de movimiento de elevadores (por defecto 2 segundos por piso)
+- Tiempo que permanecen abiertas las puertas (por defecto 3 segundos)
+- Tiempo de espera antes de liberar un piso desconectado (por defecto 5 minutos)
+
+### **13.2 Sin Límite de Pisos**
+- El sistema NO tiene un número máximo de pisos predefinido
+- Crece dinámicamente según cuántas computadoras se conecten
+- Los permisos de usuarios deben poder manejar cualquier cantidad de pisos
+
+---
+
+## **14. MEJORAS FUTURAS (OPCIONALES)**
+
+Funcionalidades que podrían agregarse posteriormente:
+
+1. **Autenticación real**: Integrar con base de datos de usuarios
+2. **Horarios**: Restricción de pisos según horario laboral
+3. **Prioridades**: Usuarios VIP, solicitudes de emergencia
+4. **Estadísticas**: Panel de control con métricas de uso del sistema
+5. **Modo mantenimiento**: Capacidad de deshabilitar elevadores específicos
+6. **Visualización de ocupantes**: Mostrar cuántos "pasajeros" hay en cada elevador
+7. **Multi-edificio**: Varios edificios virtuales en un mismo servidor
+8. **Modo nocturno**: Solo ciertos pisos accesibles en horarios nocturnos
+9. **Alertas**: Notificaciones push cuando el elevador está por llegar
+10. **Historial**: Registro de todos los movimientos y solicitudes
+
+---
+
+## **15. CRITERIOS DE ACEPTACIÓN**
+
+El sistema se considerará funcional cuando cumpla con:
+
+✅ Múltiples computadoras se conectan y se asignan pisos secuencialmente (0, 1, 2, 3...)  
+✅ El sistema funciona con cualquier número de pisos (probado con 2 a 10 pisos)  
+✅ Cada computadora muestra 3 elevadores con puertas que se abren/cierran correctamente  
+✅ Las puertas solo se abren visualmente en el piso donde está físicamente el elevador  
+✅ Los teléfonos se registran correctamente como usuarios  
+✅ Los usuarios pueden solicitar elevadores a pisos permitidos  
+✅ El sistema asigna el elevador más cercano automáticamente  
+✅ Los elevadores se mueven correctamente (2 segundos por piso)  
+✅ El estado del usuario persiste al desconectar y reconectar  
+✅ Sonido DING se reproduce al llegar un elevador  
+✅ Los permisos se filtran dinámicamente según pisos existentes  
+✅ Usuarios con acceso total pueden ir a todos los pisos conectados  
+✅ Cuando se conecta un nuevo piso, los teléfonos lo detectan automáticamente  
+✅ Cuando un piso se desconecta, queda marcado como no disponible  
+✅ Un piso que se reconecta recupera su número anterior  
+✅ La comunicación en tiempo real funciona correctamente en red local  
+✅ Los códigos QR se generan y funcionan correctamente  
+✅ Múltiples usuarios pueden usar el sistema simultáneamente sin conflictos  
+
+---
+
+**FIN DE ESPECIFICACIÓN FUNCIONAL**

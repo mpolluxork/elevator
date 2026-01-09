@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Códigos QR - Sistema de Elevadores</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 50px;
+            font-size: 1.1rem;
+        }
+
+        .qr-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 40px;
+        }
+
+        .qr-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .qr-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .qr-card.floors {
+            border-color: rgba(0, 212, 255, 0.3);
+        }
+
+        .qr-card.phones {
+            border-color: rgba(123, 44, 191, 0.3);
+        }
+
+        .qr-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        .qr-title {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+
+        .qr-subtitle {
+            color: #888;
+            margin-bottom: 25px;
+            font-size: 0.95rem;
+        }
+
+        .qr-image {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .qr-image img {
+            display: block;
+            width: 200px;
+            height: 200px;
+        }
+
+        .qr-url {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            word-break: break-all;
+            color: #00d4ff;
+        }
+
+        .instructions {
+            margin-top: 60px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .instructions h2 {
+            margin-bottom: 20px;
+            color: #00d4ff;
+        }
+
+        .instructions ol {
+            padding-left: 25px;
+            line-height: 2;
+        }
+
+        .instructions li {
+            color: #ccc;
+        }
+
+        .instructions strong {
+            color: #fff;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .qr-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🏢 Sistema de Elevadores</h1>
+        <p class="subtitle">Escanea el código QR correspondiente para conectarte</p>
+
+        <div class="qr-grid">
+            <!-- QR para Pisos -->
+            <div class="qr-card floors">
+                <div class="qr-icon">🖥️</div>
+                <h2 class="qr-title">Pisos (Computadoras)</h2>
+                <p class="qr-subtitle">Escanea con cualquier computadora para registrarla como un piso del edificio</p>
+                <div class="qr-image">
+                    <img src="data:image/png;base64,{{ floor_qr }}" alt="QR Pisos">
+                </div>
+                <div class="qr-url">{{ floor_url }}</div>
+            </div>
+
+            <!-- QR para Usuarios -->
+            <div class="qr-card phones">
+                <div class="qr-icon">📱</div>
+                <h2 class="qr-title">Usuarios (Teléfonos)</h2>
+                <p class="qr-subtitle">Escanea con tu teléfono para solicitar elevadores</p>
+                <div class="qr-image">
+                    <img src="data:image/png;base64,{{ phone_qr }}" alt="QR Usuarios">
+                </div>
+                <div class="qr-url">{{ phone_url }}</div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h2>📋 Instrucciones</h2>
+            <ol>
+                <li><strong>Pisos:</strong> Escanea el QR #1 en cada computadora que quieras usar como piso. Se
+                    asignarán automáticamente (0, 1, 2...).</li>
+                <li><strong>Usuarios:</strong> Escanea el QR #2 con tu teléfono para registrarte como usuario y
+                    solicitar elevadores.</li>
+                <li><strong>Solicitar:</strong> En tu teléfono, selecciona el piso destino y presiona "Solicitar
+                    Elevador".</li>
+                <li><strong>Observar:</strong> Las pantallas de los pisos mostrarán el movimiento de los elevadores en
+                    tiempo real.</li>
+            </ol>
+        </div>
+    </div>
+</body>
+
+</html>

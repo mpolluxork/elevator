@@ -1,0 +1,557 @@
+/* ==========================================================================
+   SISTEMA DE ELEVADORES - ESTILOS PARA TELÉFONO
+   ========================================================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --bg-gradient-start: #1a1a2e;
+    --bg-gradient-mid: #16213e;
+    --bg-gradient-end: #0f3460;
+    --primary-color: #00d4ff;
+    --secondary-color: #7b2cbf;
+    --success-color: #00ff88;
+    --warning-color: #ffaa00;
+    --danger-color: #ff4444;
+    --text-color: #ffffff;
+    --text-muted: #888888;
+    --card-bg: rgba(255, 255, 255, 0.05);
+    --card-border: rgba(255, 255, 255, 0.1);
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-mid) 50%, var(--bg-gradient-end) 100%);
+    min-height: 100vh;
+    color: var(--text-color);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+}
+
+/* Pantallas */
+.screen {
+    display: none;
+    width: 100%;
+    min-height: 100vh;
+}
+
+.screen.active {
+    display: flex;
+    flex-direction: column;
+}
+
+/* ==========================================================================
+   PANTALLA DE REGISTRO
+   ========================================================================== */
+
+#register-screen {
+    justify-content: center;
+    align-items: center;
+    padding: 30px 20px;
+}
+
+.register-container {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    padding: 40px 30px;
+    width: 100%;
+    max-width: 380px;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+}
+
+.logo {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.elevator-icon {
+    font-size: 4rem;
+    margin-bottom: 15px;
+    animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+.logo h1 {
+    font-size: 2rem;
+    background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+}
+
+.logo p {
+    color: var(--text-muted);
+    font-size: 1rem;
+}
+
+.input-group {
+    margin-bottom: 25px;
+}
+
+.input-group input {
+    width: 100%;
+    padding: 18px 20px;
+    border: 2px solid var(--card-border);
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.3);
+    color: var(--text-color);
+    font-size: 1.1rem;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    text-align: center;
+}
+
+.input-group input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+}
+
+.input-group input::placeholder {
+    color: #666;
+}
+
+.btn-primary {
+    width: 100%;
+    padding: 18px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    font-size: 1.2rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
+}
+
+.btn-primary:active {
+    transform: scale(0.98);
+}
+
+/* ==========================================================================
+   PANTALLA PRINCIPAL
+   ========================================================================== */
+
+#main-screen {
+    display: none;
+}
+
+#main-screen.active {
+    display: flex;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.3);
+    border-bottom: 1px solid var(--card-border);
+}
+
+.user-info {
+    flex: 1;
+}
+
+.user-name {
+    display: block;
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.current-floor {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.current-floor .label {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.current-floor .floor-badge {
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.building-status {
+    text-align: right;
+}
+
+.floors-info {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    background: var(--card-bg);
+    padding: 8px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--card-border);
+}
+
+/* ==========================================================================
+   PANEL DE SOLICITUD
+   ========================================================================== */
+
+main {
+    flex: 1;
+    padding: 25px 20px;
+    overflow-y: auto;
+}
+
+.request-panel {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 25px;
+    margin-bottom: 20px;
+}
+
+.request-panel h2 {
+    text-align: center;
+    font-size: 1.4rem;
+    margin-bottom: 25px;
+    color: var(--text-color);
+}
+
+.floor-selector label {
+    display: block;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+.floor-buttons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.floor-btn {
+    aspect-ratio: 1;
+    border: 2px solid var(--card-border);
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.3);
+    color: var(--text-color);
+    font-size: 1.4rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.floor-btn:hover:not(:disabled) {
+    border-color: var(--primary-color);
+    background: rgba(0, 212, 255, 0.1);
+}
+
+.floor-btn.selected {
+    border-color: var(--primary-color);
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    box-shadow: 0 5px 20px rgba(0, 212, 255, 0.3);
+    transform: scale(1.05);
+}
+
+.floor-btn.current {
+    border-color: var(--success-color);
+    background: rgba(0, 255, 136, 0.1);
+    color: var(--success-color);
+    cursor: default;
+}
+
+.floor-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.no-floors {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 20px;
+    grid-column: 1 / -1;
+}
+
+.btn-request {
+    width: 100%;
+    padding: 20px;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--success-color), #00cc6a);
+    color: #1a1a2e;
+    font-size: 1.2rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.2s;
+    box-shadow: 0 10px 30px rgba(0, 255, 136, 0.2);
+}
+
+.btn-request:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 15px 40px rgba(0, 255, 136, 0.3);
+}
+
+.btn-request:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.btn-request:disabled {
+    background: linear-gradient(135deg, #4a5568, #3d4654);
+    color: var(--text-muted);
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.btn-request.waiting {
+    background: linear-gradient(135deg, var(--warning-color), #ff8800);
+    animation: waiting-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes waiting-pulse {
+
+    0%,
+    100% {
+        box-shadow: 0 10px 30px rgba(255, 170, 0, 0.2);
+    }
+
+    50% {
+        box-shadow: 0 10px 40px rgba(255, 170, 0, 0.4);
+    }
+}
+
+.btn-icon {
+    font-size: 1.5rem;
+}
+
+/* ==========================================================================
+   PANEL DE ESTADO DEL ELEVADOR
+   ========================================================================== */
+
+.elevator-status {
+    margin-top: 20px;
+}
+
+.status-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 25px;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+}
+
+.elevator-badge {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 2rem;
+    font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+    box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
+    transition: all 0.3s;
+}
+
+.elevator-badge.doors-open {
+    background: linear-gradient(135deg, var(--success-color), #00cc6a);
+    box-shadow: 0 10px 30px rgba(0, 255, 136, 0.4);
+    animation: open-pulse 0.5s ease;
+}
+
+@keyframes open-pulse {
+
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.1);
+    }
+}
+
+.status-info {
+    flex: 1;
+}
+
+.status-line {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--card-border);
+}
+
+.status-line:last-child {
+    border-bottom: none;
+}
+
+.status-line .label {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.status-line .value {
+    font-weight: 600;
+    color: var(--text-color);
+}
+
+.status-line.destination .value {
+    color: var(--primary-color);
+}
+
+/* ==========================================================================
+   NOTIFICACIONES
+   ========================================================================== */
+
+.notifications {
+    position: fixed;
+    bottom: 80px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 1000;
+    pointer-events: none;
+}
+
+.notification {
+    padding: 16px 20px;
+    border-radius: 14px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    backdrop-filter: blur(20px);
+    color: var(--text-color);
+    font-size: 0.95rem;
+    text-align: center;
+    transform: translateY(20px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: auto;
+}
+
+.notification.show {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+.notification.success {
+    border-color: var(--success-color);
+    background: rgba(0, 255, 136, 0.1);
+    color: var(--success-color);
+}
+
+.notification.error {
+    border-color: var(--danger-color);
+    background: rgba(255, 68, 68, 0.1);
+    color: var(--danger-color);
+}
+
+.notification.info {
+    border-color: var(--primary-color);
+    background: rgba(0, 212, 255, 0.1);
+    color: var(--primary-color);
+}
+
+/* ==========================================================================
+   FOOTER
+   ========================================================================== */
+
+footer {
+    padding: 15px 20px;
+    background: rgba(0, 0, 0, 0.3);
+    border-top: 1px solid var(--card-border);
+    display: flex;
+    justify-content: center;
+}
+
+.connection-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.connection-status .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--success-color);
+    box-shadow: 0 0 10px var(--success-color);
+}
+
+.connection-status.disconnected .status-dot {
+    background: var(--danger-color);
+    box-shadow: 0 0 10px var(--danger-color);
+}
+
+.connection-status .status-text {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+/* ==========================================================================
+   RESPONSIVE
+   ========================================================================== */
+
+@media (max-height: 600px) {
+    .logo {
+        margin-bottom: 20px;
+    }
+
+    .elevator-icon {
+        font-size: 3rem;
+    }
+
+    .logo h1 {
+        font-size: 1.6rem;
+    }
+}
+
+@media (min-width: 500px) {
+    main {
+        max-width: 480px;
+        margin: 0 auto;
+    }
+}

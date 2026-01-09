@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Elevadores - Administración</title>
+    <link rel="stylesheet" href="/static/css/manager.css">
+</head>
+
+<body>
+    <div class="admin-container">
+        <header>
+            <div class="header-content">
+                <div class="logo">
+                    <span class="icon">⚙️</span>
+                    <h1>Panel de Administración</h1>
+                </div>
+                <div class="connection-status" id="connection-status">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Conectando...</span>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <!-- Permisos por defecto -->
+            <section class="card default-permissions">
+                <h2>🔓 Permisos por Defecto</h2>
+                <p class="description">Permisos que se aplican a usuarios nuevos sin configuración específica.</p>
+                <div class="default-config">
+                    <div class="option-group">
+                        <label class="radio-label">
+                            <input type="radio" name="default-type" value="all" id="default-all">
+                            <span class="radio-custom"></span>
+                            <span>Acceso total a todos los pisos</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="default-type" value="specific" id="default-specific">
+                            <span class="radio-custom"></span>
+                            <span>Solo pisos específicos</span>
+                        </label>
+                    </div>
+                    <div class="floor-checkboxes" id="default-floors" style="display: none;">
+                        <!-- Se generan dinámicamente -->
+                    </div>
+                    <button class="btn btn-primary" id="save-default-btn">Guardar Permisos por Defecto</button>
+                </div>
+            </section>
+
+            <!-- Configuración de usuarios -->
+            <section class="card user-permissions">
+                <h2>👤 Permisos de Usuarios</h2>
+                <p class="description">Añade o edita permisos específicos para cada usuario.</p>
+
+                <!-- Formulario para añadir/editar -->
+                <div class="user-form">
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label for="username-input">Nombre de usuario</label>
+                            <input type="text" id="username-input" placeholder="Ej: juan" autocomplete="off">
+                        </div>
+                        <div class="permission-type">
+                            <label class="radio-label">
+                                <input type="radio" name="user-perm-type" value="all" id="user-all" checked>
+                                <span class="radio-custom"></span>
+                                <span>Todos</span>
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="user-perm-type" value="specific" id="user-specific">
+                                <span class="radio-custom"></span>
+                                <span>Específicos</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="floor-checkboxes" id="user-floors" style="display: none;">
+                        <!-- Se generan dinámicamente -->
+                    </div>
+                    <button class="btn btn-primary" id="add-user-btn">
+                        <span class="btn-icon">+</span> Añadir/Actualizar Usuario
+                    </button>
+                </div>
+
+                <!-- Lista de usuarios configurados -->
+                <div class="users-list" id="users-list">
+                    <h3>Usuarios Configurados</h3>
+                    <div class="users-table" id="users-table">
+                        <p class="loading">Cargando...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Usuarios conectados -->
+            <section class="card connected-users">
+                <h2>🟢 Usuarios Conectados</h2>
+                <div class="connected-list" id="connected-list">
+                    <p class="empty-state">No hay usuarios conectados</p>
+                </div>
+            </section>
+        </main>
+
+        <!-- Notificaciones -->
+        <div class="notifications" id="notifications"></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+    <script>
+        const socket = io();
+        let permissionsData = null;
+        let availableFloors = [];
+
+        // Elementos DOM
+        const connectionStatus = document.getElementById('connection-status');
+        const defaultAll = document.getElementById('default-all');
+        const defaultSpecific = document.getElementById('default-specific');
+        const defaultFloors = document.getElementById('default-floors');
+        const saveDefaultBtn = document.getElementById('save-default-btn');
+        const usernameInput = document.getElementById('username-input');
+        const userAll = document.getElementById('user-all');
+        const userSpecific = document.getElementById('user-specific');
+        const userFloors = document.getElementById('user-floors');
+        const addUserBtn = document.getElementById('add-user-btn');
+        const usersTable = document.getElementById('users-table');
+        const connectedList = document.getElementById('connected-list');
+        const notifications = document.getElementById('notifications');
+
+        // Eventos de conexión
+        socket.on('connect', () => {
+            updateConnectionStatus(true);
+            socket.emit('get_permissions');
+        });
+
+        socket.on('disconnect', () => {
+            updateConnectionStatus(false);
+        });
+
+        // Recibir datos de permisos
+        socket.on('permissions_data', (data) => {
+            permissionsData = data.permissions;
+            availableFloors = data.floors || [];
+
+            // Actualizar UI de permisos por defecto
+            updateDefaultPermissionsUI();
+
+            // Generar checkboxes de pisos
+            generateFloorCheckboxes('default-floors', availableFloors);
+            generateFloorCheckboxes('user-floors', availableFloors);
+
+            // Mostrar tabla de usuarios
+            renderUsersTable();
+
+            // Mostrar usuarios conectados
+            renderConnectedUsers(data.users);
+        });
+
+        socket.on('state_update', (state) => {
+            // Actualizar pisos disponibles
+            if (state.floors) {
+                const newFloors = state.floors.available_floors || [];
+                if (JSON.stringify(newFloors) !== JSON.stringify(availableFloors)) {
+                    availableFloors = newFloors;
+                    generateFloorCheckboxes('default-floors', availableFloors);
+                    generateFloorCheckboxes('user-floors', availableFloors);
+                }
+            }
+
+            // Actualizar usuarios conectados
+            if (state.users) {
+                renderConnectedUsers(state.users);
+            }
+        });
+
+        socket.on('permission_updated', (data) => {
+            showNotification(data.message, 'success');
+            socket.emit('get_permissions');
+            usernameInput.value = '';
+            userAll.checked = true;
+            userFloors.style.display = 'none';
+        });
+
+        socket.on('permission_deleted', (data) => {
+            showNotification(data.message, 'success');
+            socket.emit('get_permissions');
+        });
+
+        socket.on('default_permission_updated', (data) => {
+            showNotification(data.message, 'success');
+        });
+
+        socket.on('error', (data) => {
+            showNotification(data.message, 'error');
+        });
+
+        // Event listeners
+        defaultAll.addEventListener('change', () => {
+            defaultFloors.style.display = 'none';
+        });
+
+        defaultSpecific.addEventListener('change', () => {
+            defaultFloors.style.display = 'grid';
+        });
+
+        userAll.addEventListener('change', () => {
+            userFloors.style.display = 'none';
+        });
+
+        userSpecific.addEventListener('change', () => {
+            userFloors.style.display = 'grid';
+        });
+
+        saveDefaultBtn.addEventListener('click', () => {
+            let permissions;
+            if (defaultAll.checked) {
+                permissions = 'all';
+            } else {
+                permissions = getSelectedFloors('default-floors');
+            }
+            socket.emit('update_default_permission', { permissions });
+        });
+
+        addUserBtn.addEventListener('click', () => {
+            const username = usernameInput.value.trim();
+            if (!username) {
+                showNotification('Ingresa un nombre de usuario', 'error');
+                return;
+            }
+
+            let permissions;
+            if (userAll.checked) {
+                permissions = 'all';
+            } else {
+                permissions = getSelectedFloors('user-floors');
+            }
+
+            socket.emit('update_user_permission', { username, permissions });
+        });
+
+        // Funciones auxiliares
+        function updateConnectionStatus(connected) {
+            if (connected) {
+                connectionStatus.classList.remove('disconnected');
+                connectionStatus.classList.add('connected');
+                connectionStatus.querySelector('.status-text').textContent = 'Conectado';
+            } else {
+                connectionStatus.classList.remove('connected');
+                connectionStatus.classList.add('disconnected');
+                connectionStatus.querySelector('.status-text').textContent = 'Desconectado';
+            }
+        }
+
+        function updateDefaultPermissionsUI() {
+            if (permissionsData.default === 'all') {
+                defaultAll.checked = true;
+                defaultFloors.style.display = 'none';
+            } else {
+                defaultSpecific.checked = true;
+                defaultFloors.style.display = 'grid';
+            }
+        }
+
+        function generateFloorCheckboxes(containerId, floors) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+
+            // Generar pisos del 0 al 10 (o más si hay pisos conectados mayores)
+            const maxFloor = Math.max(10, ...floors);
+
+            for (let i = 0; i <= maxFloor; i++) {
+                const label = document.createElement('label');
+                label.className = 'checkbox-label';
+
+                const isAvailable = floors.includes(i);
+                const isChecked = containerId.includes('default') &&
+                    permissionsData &&
+                    Array.isArray(permissionsData.default) &&
+                    permissionsData.default.includes(i);
+
+                label.innerHTML = `
+                    <input type="checkbox" value="${i}" ${isChecked ? 'checked' : ''}>
+                    <span class="checkbox-custom ${isAvailable ? 'available' : ''}"></span>
+                    <span class="floor-num">Piso ${i}</span>
+                    ${isAvailable ? '<span class="badge">Activo</span>' : ''}
+                `;
+                container.appendChild(label);
+            }
+        }
+
+        function getSelectedFloors(containerId) {
+            const container = document.getElementById(containerId);
+            const checkboxes = container.querySelectorAll('input[type="checkbox"]:checked');
+            return Array.from(checkboxes).map(cb => parseInt(cb.value));
+        }
+
+        function renderUsersTable() {
+            if (!permissionsData || !permissionsData.users || Object.keys(permissionsData.users).length === 0) {
+                usersTable.innerHTML = '<p class="empty-state">No hay usuarios configurados</p>';
+                return;
+            }
+
+            let html = '<table><thead><tr><th>Usuario</th><th>Permisos</th><th>Acciones</th></tr></thead><tbody>';
+
+            for (const [username, perms] of Object.entries(permissionsData.users)) {
+                const permText = perms === 'all' ?
+                    '<span class="badge all">Todos los pisos</span>' :
+                    `<span class="badge specific">Pisos: ${perms.join(', ')}</span>`;
+
+                html += `
+                    <tr>
+                        <td><strong>${escapeHtml(username)}</strong></td>
+                        <td>${permText}</td>
+                        <td>
+                            <button class="btn btn-small btn-edit" onclick="editUser('${escapeHtml(username)}')">Editar</button>
+                            <button class="btn btn-small btn-delete" onclick="deleteUser('${escapeHtml(username)}')">Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+            }
+
+            html += '</tbody></table>';
+            usersTable.innerHTML = html;
+        }
+
+        function renderConnectedUsers(users) {
+            if (!users || Object.keys(users).length === 0) {
+                connectedList.innerHTML = '<p class="empty-state">No hay usuarios conectados</p>';
+                return;
+            }
+
+            let html = '';
+            let connectedCount = 0;
+
+            for (const [name, user] of Object.entries(users)) {
+                if (user.connected) {
+                    connectedCount++;
+                    html += `
+                        <div class="user-card connected">
+                            <span class="user-name">${escapeHtml(name)}</span>
+                            <span class="user-floor">Piso ${user.current_floor}</span>
+                            <span class="status-indicator">🟢</span>
+                        </div>
+                    `;
+                }
+            }
+
+            if (connectedCount === 0) {
+                connectedList.innerHTML = '<p class="empty-state">No hay usuarios conectados</p>';
+            } else {
+                connectedList.innerHTML = html;
+            }
+        }
+
+        function editUser(username) {
+            usernameInput.value = username;
+            const perms = permissionsData.users[username];
+
+            if (perms === 'all') {
+                userAll.checked = true;
+                userFloors.style.display = 'none';
+            } else {
+                userSpecific.checked = true;
+                userFloors.style.display = 'grid';
+
+                // Marcar los pisos correspondientes
+                const checkboxes = userFloors.querySelectorAll('input[type="checkbox"]');
+                checkboxes.forEach(cb => {
+                    cb.checked = perms.includes(parseInt(cb.value));
+                });
+            }
+
+            // Scroll al formulario
+            usernameInput.scrollIntoView({ behavior: 'smooth' });
+            usernameInput.focus();
+        }
+
+        function deleteUser(username) {
+            if (confirm(`¿Eliminar la configuración de permisos de "${username}"?\nUsará los permisos por defecto.`)) {
+                socket.emit('delete_user_permission', { username });
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+
+            notifications.appendChild(notification);
+            setTimeout(() => notification.classList.add('show'), 10);
+
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => notification.remove(), 300);
+            }, 4000);
+        }
+    </script>
+</body>
+
+</html>

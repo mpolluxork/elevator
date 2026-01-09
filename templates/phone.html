@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sistema de Elevadores - Usuario</title>
+    <link rel="stylesheet" href="/static/css/phone.css">
+</head>
+
+<body>
+    <!-- Pantalla de registro -->
+    <div id="register-screen" class="screen active">
+        <div class="register-container">
+            <div class="logo">
+                <div class="elevator-icon">🛗</div>
+                <h1>Elevadores</h1>
+                <p>Ingresa tu nombre para continuar</p>
+            </div>
+            <form id="register-form">
+                <div class="input-group">
+                    <input type="text" id="user-name" placeholder="Tu nombre" autocomplete="off" required>
+                </div>
+                <button type="submit" class="btn-primary">
+                    <span>Entrar</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Pantalla principal -->
+    <div id="main-screen" class="screen">
+        <header>
+            <div class="user-info">
+                <span class="user-name" id="display-name">Usuario</span>
+                <div class="current-floor">
+                    <span class="label">Estás en:</span>
+                    <span class="floor-badge" id="current-floor">Piso 0</span>
+                </div>
+            </div>
+            <div class="building-status" id="building-status">
+                <span class="floors-info">0 pisos</span>
+            </div>
+        </header>
+
+        <main>
+            <!-- Panel de solicitud de elevador -->
+            <section class="request-panel">
+                <h2>¿A dónde vas?</h2>
+
+                <div class="floor-selector">
+                    <label>Selecciona piso destino:</label>
+                    <div class="floor-buttons" id="floor-buttons">
+                        <!-- Los botones se generan dinámicamente -->
+                        <p class="no-floors">Conectando...</p>
+                    </div>
+                </div>
+
+                <button id="request-btn" class="btn-request" disabled>
+                    <span class="btn-text">Solicitar Elevador</span>
+                    <span class="btn-icon">🛗</span>
+                </button>
+            </section>
+
+            <!-- Panel de estado del elevador asignado -->
+            <section class="elevator-status" id="elevator-status" style="display: none;">
+                <div class="status-card">
+                    <div class="elevator-badge" id="assigned-elevator">A</div>
+                    <div class="status-info">
+                        <div class="status-line">
+                            <span class="label">Elevador:</span>
+                            <span class="value" id="elevator-name">A</span>
+                        </div>
+                        <div class="status-line">
+                            <span class="label">Actualmente en:</span>
+                            <span class="value" id="elevator-floor">Piso 0</span>
+                        </div>
+                        <div class="status-line">
+                            <span class="label">Dirección:</span>
+                            <span class="value" id="elevator-direction">Detenido</span>
+                        </div>
+                        <div class="status-line destination">
+                            <span class="label">Tu destino:</span>
+                            <span class="value" id="your-destination">Piso 0</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Notificaciones -->
+        <div class="notifications" id="notifications"></div>
+
+        <footer>
+            <div class="connection-status" id="connection-status">
+                <span class="status-dot"></span>
+                <span class="status-text">Conectado</span>
+            </div>
+        </footer>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+    <script>
+        // Estado local
+        let userName = null;
+        let currentFloor = 0;
+        let allowedFloors = [];
+        let selectedDestination = null;
+        let pendingRequest = null;
+        const socket = io();
+
+        // Elementos DOM
+        const registerScreen = document.getElementById('register-screen');
+        const mainScreen = document.getElementById('main-screen');
+        const registerForm = document.getElementById('register-form');
+        const userNameInput = document.getElementById('user-name');
+        const displayName = document.getElementById('display-name');
+        const currentFloorDisplay = document.getElementById('current-floor');
+        const buildingStatus = document.getElementById('building-status');
+        const floorButtons = document.getElementById('floor-buttons');
+        const requestBtn = document.getElementById('request-btn');
+        const elevatorStatus = document.getElementById('elevator-status');
+        const connectionStatus = document.getElementById('connection-status');
+        const notifications = document.getElementById('notifications');
+
+        // Manejar registro
+        registerForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = userNameInput.value.trim();
+            if (name) {
+                userName = name;
+                socket.emit('register_user', { name });
+            }
+        });
+
+        // Manejar clic en botón de solicitud
+        requestBtn.addEventListener('click', () => {
+            if (selectedDestination !== null && selectedDestination !== currentFloor) {
+                socket.emit('request_elevator', {
+                    origin: currentFloor,
+                    destination: selectedDestination
+                });
+            }
+        });
+
+        // Eventos del socket
+        socket.on('connect', () => {
+            console.log('Conectado al servidor');
+            updateConnectionStatus(true);
+        });
+
+        socket.on('disconnect', () => {
+            console.log('Desconectado del servidor');
+            updateConnectionStatus(false);
+        });
+
+        socket.on('user_registered', (data) => {
+            userName = data.name;
+            currentFloor = data.current_floor;
+            allowedFloors = data.allowed_floors || [];
+
+            // Mostrar pantalla principal
+            registerScreen.classList.remove('active');
+            mainScreen.classList.add('active');
+
+            // Actualizar displays
+            displayName.textContent = userName;
+            currentFloorDisplay.textContent = `Piso ${currentFloor}`;
+
+            // Generar botones de pisos
+            updateFloorButtons();
+
+            showNotification(data.message, 'success');
+        });
+
+        socket.on('state_update', (state) => {
+            // Actualizar información del edificio
+            const floors = state.floors;
+            buildingStatus.querySelector('.floors-info').textContent =
+                `${floors.connected_floors} piso${floors.connected_floors !== 1 ? 's' : ''}`;
+
+            // Actualizar pisos disponibles
+            const availableFloors = floors.available_floors || [];
+            updateAllowedFloors(availableFloors);
+
+            // Actualizar estado del elevador asignado si hay solicitud pendiente
+            if (pendingRequest && state.elevators) {
+                const elevator = state.elevators[pendingRequest.elevator];
+                if (elevator) {
+                    updateElevatorStatus(elevator);
+                }
+            }
+        });
+
+        socket.on('elevator_assigned', (data) => {
+            pendingRequest = {
+                elevator: data.elevator,
+                origin: data.origin,
+                destination: data.destination
+            };
+
+            // Mostrar panel de estado
+            elevatorStatus.style.display = 'block';
+            document.getElementById('assigned-elevator').textContent = data.elevator;
+            document.getElementById('elevator-name').textContent = data.elevator;
+            document.getElementById('elevator-floor').textContent = `Piso ${data.current_floor}`;
+            document.getElementById('elevator-direction').textContent = formatDirection(data.direction);
+            document.getElementById('your-destination').textContent = `Piso ${data.destination}`;
+
+            // Deshabilitar botón de solicitud
+            requestBtn.disabled = true;
+            requestBtn.classList.add('waiting');
+            requestBtn.querySelector('.btn-text').textContent = 'Esperando elevador...';
+
+            showNotification(data.message, 'info');
+        });
+
+        socket.on('elevator_pickup', (data) => {
+            showNotification(data.message, 'success');
+
+            // Actualizar botón
+            requestBtn.querySelector('.btn-text').textContent = 'En camino...';
+        });
+
+        socket.on('arrived_destination', (data) => {
+            currentFloor = data.floor;
+            currentFloorDisplay.textContent = `Piso ${currentFloor}`;
+
+            // Limpiar solicitud pendiente
+            pendingRequest = null;
+            selectedDestination = null;
+
+            // Ocultar panel de estado
+            elevatorStatus.style.display = 'none';
+
+            // Restaurar botón
+            requestBtn.disabled = true;
+            requestBtn.classList.remove('waiting');
+            requestBtn.querySelector('.btn-text').textContent = 'Solicitar Elevador';
+
+            // Actualizar botones de pisos
+            updateFloorButtons();
+
+            showNotification(data.message, 'success');
+
+            // Vibrar si es posible
+            if (navigator.vibrate) {
+                navigator.vibrate([200, 100, 200]);
+            }
+        });
+
+        socket.on('error', (data) => {
+            showNotification(data.message, 'error');
+        });
+
+        function updateAllowedFloors(availableFloors) {
+            // Filtrar pisos permitidos por los que existen
+            const newAllowed = availableFloors.filter(floor => {
+                // Si el usuario tiene permiso 'all', todos están permitidos
+                // Si no, verificar si está en la lista
+                return true; // El servidor ya filtra por permisos
+            });
+
+            if (JSON.stringify(newAllowed) !== JSON.stringify(allowedFloors)) {
+                allowedFloors = newAllowed;
+                updateFloorButtons();
+            }
+        }
+
+        function updateFloorButtons() {
+            floorButtons.innerHTML = '';
+
+            if (allowedFloors.length === 0) {
+                floorButtons.innerHTML = '<p class="no-floors">No hay pisos disponibles</p>';
+                return;
+            }
+
+            // Ordenar pisos
+            const sortedFloors = [...allowedFloors].sort((a, b) => a - b);
+
+            sortedFloors.forEach(floor => {
+                const btn = document.createElement('button');
+                btn.className = 'floor-btn';
+                btn.textContent = floor;
+                btn.dataset.floor = floor;
+
+                if (floor === currentFloor) {
+                    btn.classList.add('current');
+                    btn.disabled = true;
+                }
+
+                if (floor === selectedDestination) {
+                    btn.classList.add('selected');
+                }
+
+                btn.addEventListener('click', () => selectFloor(floor));
+                floorButtons.appendChild(btn);
+            });
+        }
+
+        function selectFloor(floor) {
+            if (floor === currentFloor || pendingRequest) return;
+
+            selectedDestination = floor;
+
+            // Actualizar selección visual
+            document.querySelectorAll('.floor-btn').forEach(btn => {
+                btn.classList.remove('selected');
+                if (parseInt(btn.dataset.floor) === floor) {
+                    btn.classList.add('selected');
+                }
+            });
+
+            // Habilitar botón de solicitud
+            requestBtn.disabled = false;
+        }
+
+        function updateElevatorStatus(elevator) {
+            document.getElementById('elevator-floor').textContent = `Piso ${elevator.current_floor}`;
+            document.getElementById('elevator-direction').textContent = formatDirection(elevator.direction);
+
+            // Actualizar badge visual
+            const badge = document.getElementById('assigned-elevator');
+            if (elevator.door_state === 'abierta') {
+                badge.classList.add('doors-open');
+            } else {
+                badge.classList.remove('doors-open');
+            }
+        }
+
+        function formatDirection(direction) {
+            switch (direction) {
+                case 'subiendo': return '⬆️ Subiendo';
+                case 'bajando': return '⬇️ Bajando';
+                default: return '⏸ Detenido';
+            }
+        }
+
+        function updateConnectionStatus(connected) {
+            if (connected) {
+                connectionStatus.classList.remove('disconnected');
+                connectionStatus.classList.add('connected');
+                connectionStatus.querySelector('.status-text').textContent = 'Conectado';
+            } else {
+                connectionStatus.classList.remove('connected');
+                connectionStatus.classList.add('disconnected');
+                connectionStatus.querySelector('.status-text').textContent = 'Desconectado';
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+
+            notifications.appendChild(notification);
+
+            // Animar entrada
+            setTimeout(() => notification.classList.add('show'), 10);
+
+            // Remover después de 4 segundos
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => notification.remove(), 300);
+            }, 4000);
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,528 @@
+/* ==========================================================================
+   SISTEMA DE ELEVADORES - ESTILOS PARA PANTALLA DE PISO
+   ========================================================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --bg-gradient-start: #1a1a2e;
+    --bg-gradient-mid: #16213e;
+    --bg-gradient-end: #0f3460;
+    --primary-color: #00d4ff;
+    --secondary-color: #7b2cbf;
+    --success-color: #00ff88;
+    --warning-color: #ffaa00;
+    --danger-color: #ff4444;
+    --text-color: #ffffff;
+    --text-muted: #888888;
+    --card-bg: rgba(255, 255, 255, 0.05);
+    --card-border: rgba(255, 255, 255, 0.1);
+    --elevator-metal: #4a5568;
+    --elevator-door: #718096;
+    --elevator-interior: #2d3748;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-mid) 50%, var(--bg-gradient-end) 100%);
+    min-height: 100vh;
+    color: var(--text-color);
+    overflow: hidden;
+}
+
+/* Pantallas */
+.screen {
+    display: none;
+    width: 100%;
+    height: 100vh;
+}
+
+.screen.active {
+    display: flex;
+    flex-direction: column;
+}
+
+/* ==========================================================================
+   PANTALLA DE REGISTRO
+   ========================================================================== */
+
+#register-screen {
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-mid) 50%, var(--bg-gradient-end) 100%);
+}
+
+.register-container {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    padding: 50px 40px;
+    width: 90%;
+    max-width: 450px;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+}
+
+.logo {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.elevator-icon {
+    font-size: 4rem;
+    margin-bottom: 15px;
+    animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+.logo h1 {
+    font-size: 1.8rem;
+    background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+}
+
+.logo p {
+    color: var(--text-muted);
+    font-size: 1rem;
+}
+
+.input-group {
+    margin-bottom: 25px;
+}
+
+.input-group label {
+    display: block;
+    margin-bottom: 10px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.input-group input {
+    width: 100%;
+    padding: 16px 20px;
+    border: 2px solid var(--card-border);
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.3);
+    color: var(--text-color);
+    font-size: 1.1rem;
+    transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.input-group input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+}
+
+.input-group input::placeholder {
+    color: #666;
+}
+
+.btn-primary {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+.btn-primary .arrow {
+    font-size: 1.3rem;
+    transition: transform 0.2s;
+}
+
+.btn-primary:hover .arrow {
+    transform: translateX(5px);
+}
+
+/* ==========================================================================
+   PANTALLA DE PISO
+   ========================================================================== */
+
+#floor-screen {
+    display: none;
+}
+
+#floor-screen.active {
+    display: flex;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 40px;
+    background: rgba(0, 0, 0, 0.3);
+    border-bottom: 1px solid var(--card-border);
+}
+
+.building-info h1 {
+    font-size: 1.5rem;
+    background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.floor-count {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.floor-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    padding: 15px 30px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
+}
+
+.floor-badge .label {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    opacity: 0.9;
+}
+
+.floor-badge .number {
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.computer-name {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    text-align: right;
+}
+
+/* ==========================================================================
+   CONTENEDOR DE ELEVADORES
+   ========================================================================== */
+
+.elevators-container {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 40px;
+    padding: 40px;
+}
+
+.elevator {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    transition: transform 0.3s;
+}
+
+.elevator.here {
+    transform: scale(1.05);
+}
+
+.elevator.arrived {
+    animation: arrived-pulse 1s ease;
+}
+
+@keyframes arrived-pulse {
+    0%, 100% { transform: scale(1.05); }
+    50% { transform: scale(1.1); }
+}
+
+.elevator-label {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+}
+
+/* ==========================================================================
+   SHAFT Y PUERTAS
+   ========================================================================== */
+
+.elevator-shaft {
+    position: relative;
+    width: 180px;
+    height: 280px;
+    background: linear-gradient(180deg, #1a1a2e 0%, #2d3748 100%);
+    border-radius: 16px;
+    border: 4px solid var(--elevator-metal);
+    overflow: hidden;
+    box-shadow: 
+        inset 0 0 30px rgba(0, 0, 0, 0.5),
+        0 20px 50px rgba(0, 0, 0, 0.4);
+}
+
+.doors {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    bottom: 50px;
+    display: flex;
+    overflow: hidden;
+    border-radius: 8px;
+}
+
+.door {
+    flex: 1;
+    background: linear-gradient(180deg, #5a6677 0%, #4a5568 50%, #3d4654 100%);
+    transition: transform 0.8s ease-in-out;
+    box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.3);
+    position: relative;
+    z-index: 2;
+}
+
+.door::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 4px;
+    height: 30px;
+    background: #3d4654;
+    border-radius: 2px;
+}
+
+.door-left::after {
+    right: 8px;
+}
+
+.door-right::after {
+    left: 8px;
+}
+
+.door-interior {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(180deg, #1a1a2e 0%, #2d3748 100%);
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 20px;
+}
+
+.interior-lines {
+    width: 60%;
+    height: 40%;
+    background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 10px,
+        rgba(255, 255, 255, 0.05) 10px,
+        rgba(255, 255, 255, 0.05) 12px
+    );
+}
+
+/* Puertas abiertas */
+.doors.open .door-left {
+    transform: translateX(-100%);
+}
+
+.doors.open .door-right {
+    transform: translateX(100%);
+}
+
+/* ==========================================================================
+   INDICADOR DE PISO
+   ========================================================================== */
+
+.floor-indicator {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.indicator-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3d4654, #2d3748);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 2px solid #4a5568;
+    transition: all 0.3s;
+}
+
+.indicator-circle.active {
+    background: linear-gradient(135deg, var(--success-color), #00cc6a);
+    border-color: var(--success-color);
+    box-shadow: 0 0 30px var(--success-color);
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { box-shadow: 0 0 20px var(--success-color); }
+    50% { box-shadow: 0 0 40px var(--success-color), 0 0 60px var(--success-color); }
+}
+
+.indicator-number {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: white;
+}
+
+.direction-arrow {
+    font-size: 1.5rem;
+}
+
+/* ==========================================================================
+   ESTADO DEL ELEVADOR
+   ========================================================================== */
+
+.elevator-status {
+    text-align: center;
+    background: var(--card-bg);
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: 1px solid var(--card-border);
+}
+
+.elevator-status .status-text {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+.elevator.here .elevator-status {
+    background: rgba(0, 255, 136, 0.1);
+    border-color: var(--success-color);
+}
+
+.elevator.here .elevator-status .status-text {
+    color: var(--success-color);
+    font-weight: 600;
+}
+
+/* ==========================================================================
+   FOOTER
+   ========================================================================== */
+
+footer {
+    padding: 15px 40px;
+    background: rgba(0, 0, 0, 0.3);
+    border-top: 1px solid var(--card-border);
+    display: flex;
+    justify-content: flex-end;
+}
+
+.connection-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.connection-status .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--success-color);
+    box-shadow: 0 0 10px var(--success-color);
+}
+
+.connection-status.disconnected .status-dot {
+    background: var(--danger-color);
+    box-shadow: 0 0 10px var(--danger-color);
+}
+
+.connection-status .status-text {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+/* ==========================================================================
+   RESPONSIVE
+   ========================================================================== */
+
+@media (max-width: 768px) {
+    header {
+        flex-direction: column;
+        gap: 15px;
+        padding: 15px 20px;
+    }
+
+    .floor-badge {
+        padding: 10px 20px;
+    }
+
+    .floor-badge .number {
+        font-size: 2rem;
+    }
+
+    .elevators-container {
+        flex-direction: column;
+        gap: 30px;
+        padding: 20px;
+    }
+
+    .elevator-shaft {
+        width: 140px;
+        height: 220px;
+    }
+
+    .elevator-label {
+        font-size: 2rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .elevators-container {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .elevator-shaft {
+        width: 100px;
+        height: 160px;
+    }
+
+    .indicator-circle {
+        width: 30px;
+        height: 30px;
+    }
+
+    .indicator-number {
+        font-size: 1rem;
+    }
+}

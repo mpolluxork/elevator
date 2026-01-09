@@ -1,0 +1,34 @@
+# Virtual Environment
+venv/
+env/
+.venv/
+.env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data files (estado de sesión - opcional, descomenta si no quieres subir el estado)
+# data/state.json
+# data/users.json
+
+# Logs
+*.log
+
+# Local config
+.env
+*.local

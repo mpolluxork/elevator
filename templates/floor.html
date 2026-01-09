@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Elevadores - Piso</title>
+    <link rel="stylesheet" href="/static/css/floor.css">
+</head>
+
+<body>
+    <!-- Pantalla de registro -->
+    <div id="register-screen" class="screen active">
+        <div class="register-container">
+            <div class="logo">
+                <div class="elevator-icon">🏢</div>
+                <h1>Sistema de Elevadores</h1>
+                <p>Conectar como Piso</p>
+            </div>
+            <form id="register-form">
+                <div class="input-group">
+                    <label for="computer-name">Nombre de esta computadora</label>
+                    <input type="text" id="computer-name" placeholder="Ej: Recepción, Oficina-A, etc."
+                        autocomplete="off">
+                </div>
+                <button type="submit" class="btn-primary">
+                    <span>Conectar</span>
+                    <span class="arrow">→</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Pantalla principal del piso -->
+    <div id="floor-screen" class="screen">
+        <header>
+            <div class="building-info">
+                <h1>Edificio Virtual</h1>
+                <span class="floor-count" id="floor-count">0 pisos</span>
+            </div>
+            <div class="floor-badge">
+                <span class="label">PISO</span>
+                <span class="number" id="floor-number">-</span>
+            </div>
+            <div class="computer-name" id="display-name">-</div>
+        </header>
+
+        <main class="elevators-container">
+            <!-- Elevador A -->
+            <div class="elevator" id="elevator-A">
+                <div class="elevator-label">A</div>
+                <div class="elevator-shaft">
+                    <div class="doors">
+                        <div class="door door-left"></div>
+                        <div class="door door-right"></div>
+                        <div class="door-interior">
+                            <div class="interior-lines"></div>
+                        </div>
+                    </div>
+                    <div class="floor-indicator">
+                        <div class="indicator-circle">
+                            <span class="indicator-number">0</span>
+                        </div>
+                        <div class="direction-arrow">⏸</div>
+                    </div>
+                </div>
+                <div class="elevator-status">
+                    <span class="status-text">Piso 0</span>
+                </div>
+            </div>
+
+            <!-- Elevador B -->
+            <div class="elevator" id="elevator-B">
+                <div class="elevator-label">B</div>
+                <div class="elevator-shaft">
+                    <div class="doors">
+                        <div class="door door-left"></div>
+                        <div class="door door-right"></div>
+                        <div class="door-interior">
+                            <div class="interior-lines"></div>
+                        </div>
+                    </div>
+                    <div class="floor-indicator">
+                        <div class="indicator-circle">
+                            <span class="indicator-number">0</span>
+                        </div>
+                        <div class="direction-arrow">⏸</div>
+                    </div>
+                </div>
+                <div class="elevator-status">
+                    <span class="status-text">Piso 0</span>
+                </div>
+            </div>
+
+            <!-- Elevador C -->
+            <div class="elevator" id="elevator-C">
+                <div class="elevator-label">C</div>
+                <div class="elevator-shaft">
+                    <div class="doors">
+                        <div class="door door-left"></div>
+                        <div class="door door-right"></div>
+                        <div class="door-interior">
+                            <div class="interior-lines"></div>
+                        </div>
+                    </div>
+                    <div class="floor-indicator">
+                        <div class="indicator-circle">
+                            <span class="indicator-number">0</span>
+                        </div>
+                        <div class="direction-arrow">⏸</div>
+                    </div>
+                </div>
+                <div class="elevator-status">
+                    <span class="status-text">Piso 0</span>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <div class="connection-status" id="connection-status">
+                <span class="status-dot"></span>
+                <span class="status-text">Conectado</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Audio para el DING -->
+    <audio id="ding-sound" preload="auto">
+        <source src="/static/sounds/ding.wav" type="audio/wav">
+    </audio>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+    <script>
+        // Estado local
+        let myFloorNumber = null;
+        let computerName = null;
+        const socket = io();
+
+        // Elementos DOM
+        const registerScreen = document.getElementById('register-screen');
+        const floorScreen = document.getElementById('floor-screen');
+        const registerForm = document.getElementById('register-form');
+        const computerNameInput = document.getElementById('computer-name');
+        const floorNumberDisplay = document.getElementById('floor-number');
+        const displayNameElement = document.getElementById('display-name');
+        const floorCountElement = document.getElementById('floor-count');
+        const connectionStatus = document.getElementById('connection-status');
+        const dingSound = document.getElementById('ding-sound');
+
+        // Auto-detectar nombre si es posible
+        computerNameInput.value = '';
+
+        // Manejar registro
+        registerForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            computerName = computerNameInput.value.trim() || `PC-${Date.now().toString(36)}`;
+            socket.emit('register_floor', { name: computerName });
+        });
+
+        // Eventos del socket
+        socket.on('connect', () => {
+            console.log('Conectado al servidor');
+            updateConnectionStatus(true);
+        });
+
+        socket.on('disconnect', () => {
+            console.log('Desconectado del servidor');
+            updateConnectionStatus(false);
+        });
+
+        socket.on('floor_assigned', (data) => {
+            myFloorNumber = data.floor_number;
+            computerName = data.name;
+
+            // Mostrar pantalla de piso
+            registerScreen.classList.remove('active');
+            floorScreen.classList.add('active');
+
+            // Actualizar displays
+            floorNumberDisplay.textContent = myFloorNumber;
+            displayNameElement.textContent = computerName;
+
+            console.log(`Asignado como Piso ${myFloorNumber}`);
+        });
+
+        socket.on('state_update', (state) => {
+            updateElevators(state.elevators);
+            updateFloorCount(state.floors);
+        });
+
+        socket.on('elevator_arrived', (data) => {
+            // Reproducir sonido DING
+            playDing();
+
+            // Efecto visual adicional
+            const elevator = document.getElementById(`elevator-${data.elevator}`);
+            if (elevator) {
+                elevator.classList.add('arrived');
+                setTimeout(() => elevator.classList.remove('arrived'), 2000);
+            }
+        });
+
+        function updateElevators(elevators) {
+            for (const [name, elevator] of Object.entries(elevators)) {
+                const el = document.getElementById(`elevator-${name}`);
+                if (!el) continue;
+
+                // Actualizar número de piso
+                const indicator = el.querySelector('.indicator-number');
+                indicator.textContent = elevator.current_floor;
+
+                // Actualizar flecha de dirección
+                const arrow = el.querySelector('.direction-arrow');
+                if (elevator.direction === 'subiendo') {
+                    arrow.textContent = '⬆️';
+                } else if (elevator.direction === 'bajando') {
+                    arrow.textContent = '⬇️';
+                } else {
+                    arrow.textContent = '⏸';
+                }
+
+                // Actualizar estado de puertas
+                const doors = el.querySelector('.doors');
+                const isHere = elevator.current_floor === myFloorNumber;
+                const isOpen = elevator.door_state === 'abierta' || elevator.door_state === 'abriendo';
+
+                // Solo abrir puertas si el elevador está EN ESTE PISO
+                if (isHere && isOpen) {
+                    doors.classList.add('open');
+                    el.classList.add('here');
+                } else {
+                    doors.classList.remove('open');
+                    if (!isHere) {
+                        el.classList.remove('here');
+                    }
+                }
+
+                // Actualizar indicador activo
+                const indicatorCircle = el.querySelector('.indicator-circle');
+                if (isHere) {
+                    indicatorCircle.classList.add('active');
+                } else {
+                    indicatorCircle.classList.remove('active');
+                }
+
+                // Actualizar texto de estado
+                const statusText = el.querySelector('.status-text');
+                statusText.textContent = `Piso ${elevator.current_floor}`;
+            }
+        }
+
+        function updateFloorCount(floors) {
+            const connected = floors.connected_floors || 0;
+            const total = floors.total_floors || 0;
+            floorCountElement.textContent = `${connected} piso${connected !== 1 ? 's' : ''} conectado${connected !== 1 ? 's' : ''}`;
+        }
+
+        function updateConnectionStatus(connected) {
+            if (connected) {
+                connectionStatus.classList.remove('disconnected');
+                connectionStatus.classList.add('connected');
+                connectionStatus.querySelector('.status-text').textContent = 'Conectado';
+            } else {
+                connectionStatus.classList.remove('connected');
+                connectionStatus.classList.add('disconnected');
+                connectionStatus.querySelector('.status-text').textContent = 'Desconectado';
+            }
+        }
+
+        function playDing() {
+            dingSound.currentTime = 0;
+            dingSound.play().catch(e => console.log('No se pudo reproducir sonido:', e));
+        }
+    </script>
+</body>
+
+</html>

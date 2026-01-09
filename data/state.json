@@ -1,0 +1,72 @@
+{
+  "elevators": {
+    "A": {
+      "name": "A",
+      "current_floor": 1,
+      "direction": "detenido",
+      "door_state": "cerrada",
+      "destinations": [],
+      "passengers": [],
+      "door_timer": 0
+    },
+    "B": {
+      "name": "B",
+      "current_floor": 0,
+      "direction": "detenido",
+      "door_state": "cerrada",
+      "destinations": [],
+      "passengers": [],
+      "door_timer": 0
+    },
+    "C": {
+      "name": "C",
+      "current_floor": 4,
+      "direction": "detenido",
+      "door_state": "cerrada",
+      "destinations": [],
+      "passengers": [],
+      "door_timer": 0
+    }
+  },
+  "floors": {
+    "floors": {
+      "0": {
+        "number": 0,
+        "name": "Lobby",
+        "connected": false,
+        "last_seen": "2026-01-08T21:05:52.784942"
+      },
+      "1": {
+        "number": 1,
+        "name": "CCP",
+        "connected": false,
+        "last_seen": "2026-01-08T21:05:38.057166"
+      },
+      "2": {
+        "number": 2,
+        "name": "Malayerba",
+        "connected": false,
+        "last_seen": "2026-01-08T21:05:29.219088"
+      },
+      "3": {
+        "number": 3,
+        "name": "GARCIA",
+        "connected": false,
+        "last_seen": "2026-01-08T21:05:23.857001"
+      },
+      "4": {
+        "number": 4,
+        "name": "AZOTEA",
+        "connected": false,
+        "last_seen": "2026-01-08T20:18:07.250673"
+      }
+    },
+    "name_to_floor": {
+      "Lobby": 0,
+      "CCP": 1,
+      "Malayerba": 2,
+      "GARCIA": 3,
+      "AZOTEA": 4
+    }
+  }
+}

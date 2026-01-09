@@ -1,0 +1,15 @@
+{
+    "default": "all",
+    "users": {
+        "invitado": [
+            0,
+            1,
+            2,
+            3,
+            4
+        ],
+        "Anto": "all",
+        "Ele": "all",
+        "Manuel": "all"
+    }
+}
